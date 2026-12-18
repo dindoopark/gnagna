@@ -126,7 +126,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* ===== 같이 쓰는 저장 (gnagna 전용 Firebase) =====
    아래 FB 안에 Firebase 콘솔의 firebaseConfig 값을 붙여 넣으면 모두가 같은 계획표를 써요.
    비워 두면 예전처럼 이 브라우저에만 저장돼요. (이 값은 비밀이 아니에요. 비밀번호는 Firestore 규칙에만 있어요.) */
-const FB={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FB={apiKey:'AIzaSyD5nTAmA7G_0RagFEfJe7D1wyS__fzMh7U',authDomain:'gnagna-21eff.firebaseapp.com',projectId:'gnagna-21eff',storageBucket:'gnagna-21eff.firebasestorage.app',messagingSenderId:'408797438233',appId:'1:408797438233:web:3f95ca0fea713912916588'};
 const FV='10.12.2',UK='gnagna-unlocked';
 let cloud=null,lastS=null,nameT=0;
 const $s=(t,ok)=>{const e=document.getElementById('sync');if(e){e.textContent=t;e.style.color=ok===false?'#d0567a':''}};
