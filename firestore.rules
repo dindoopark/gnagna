@@ -1,0 +1,39 @@
+rules_version = '2';
+// gnagna 겨울방학 계획표 · Firestore 보안 규칙
+// 아래 '여기에비밀번호' 를 원하는 비밀번호로 바꿔서 Firebase 콘솔 > Firestore > 규칙 에 붙여 넣으세요.
+// 비밀번호는 이 규칙 안에만 있고, 페이지 코드나 저장된 계획표에는 들어가지 않아요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function unlocked() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/unlock/$(request.auth.uid));
+    }
+
+    // 비밀번호를 한 번 맞게 넣은 기기(익명 로그인)만 기록됨. 아무도 읽을 수 없음.
+    match /unlock/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pw'])
+        && request.resource.data.pw == '여기에비밀번호';
+      allow read, delete: if false;
+    }
+
+    // 계획표: 링크가 있는 누구나 보기, 고치기는 비밀번호를 넣은 기기만. 지우기는 불가.
+    match /plans/{plan} {
+      allow read: if true;
+      allow create, update: if unlocked()
+        && request.resource.data.s is string
+        && request.resource.data.s.size() < 300000;
+      allow delete: if false;
+
+      // 바뀐 기록(되돌리기용): 추가만 가능, 고치거나 지울 수 없음
+      match /hist/{h} {
+        allow read: if true;
+        allow create: if unlocked()
+          && request.resource.data.s is string
+          && request.resource.data.s.size() < 300000;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

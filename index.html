@@ -50,6 +50,12 @@ svg{display:block;width:100%;height:auto}
 .sw{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
 .sw i{width:32px;height:32px;border-radius:50%;border:3px solid transparent;cursor:pointer}
 .sw i.s{border-color:var(--ink)}
+#sync{margin:6px 0 0;font-size:13px}
+#hs{position:fixed;inset:0;background:rgba(40,25,80,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#hs.o{display:flex}
+#hl{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto;margin-bottom:12px}
+#hl .row small{white-space:nowrap}
+.empty{color:var(--sub);text-align:center;font-size:15px;padding:12px 0}
 </style>
 </head>
 <body>
@@ -63,6 +69,8 @@ svg{display:block;width:100%;height:auto}
 <div class="hint">조각이나 아래 목록을 누르면 고칠 수 있어요 ✏️</div>
 <div class="list" id="list"></div>
 <div class="bar"><button id="add">＋ 활동 추가</button><button class="g" id="rst">이 요일 처음으로</button></div>
+<div class="bar" id="hbar" style="display:none"><button class="g" id="hst">🕘 바뀐 기록 · 되돌리기</button></div>
+<div class="note" id="sync"></div>
 
 <div class="sea"><svg viewBox="0 0 520 190" aria-hidden="true"><path d="M0 150Q80 134 170 148T340 146T520 136V190H0Z" fill="#f8dca8"/><g fill="#f0c68a"><ellipse cx="200" cy="168" rx="9" ry="5"/><ellipse cx="250" cy="176" rx="7" ry="4"/><ellipse cx="290" cy="165" rx="5" ry="3"/><ellipse cx="400" cy="172" rx="8" ry="4"/><ellipse cx="500" cy="180" rx="7" ry="4"/><ellipse cx="40" cy="176" rx="6" ry="3.5"/></g><g stroke="#f2dfb5" stroke-width="7" stroke-linecap="round" fill="none"><path d="M22 152C24 122 18 100 32 78"/><path d="M24 126L8 106M27 110L46 94M32 78L22 60M32 78L44 64"/></g><path d="M58 152V110Q58 98 70 98Q82 98 82 110V152Z" fill="#ece1cb"/><ellipse cx="70" cy="101" rx="12" ry="5" fill="#cdb98f"/><path d="M86 152V90Q86 76 100 76Q114 76 114 90V152Z" fill="#f1e8d4"/><ellipse cx="100" cy="80" rx="14" ry="6" fill="#cdb98f"/><path d="M116 152V118Q116 108 126 108Q136 108 136 118V152Z" fill="#e8dcc2"/><ellipse cx="126" cy="111" rx="10" ry="4.5" fill="#cdb98f"/><ellipse cx="92" cy="154" rx="36" ry="12" fill="#a3a6c6"/><ellipse cx="132" cy="157" rx="24" ry="9" fill="#868ab0"/><g fill="#aebfe8"><ellipse cx="165" cy="108" rx="10" ry="5"/><path d="M155 108l-8-5v10z"/><ellipse cx="205" cy="96" rx="7" ry="3.5"/><path d="M198 96l-6-4v8z"/><ellipse cx="232" cy="114" rx="9" ry="4.5" fill="#c9b8ee"/><path d="M223 114l-7-4v8z" fill="#c9b8ee"/><ellipse cx="268" cy="100" rx="10" ry="5"/><path d="M278 100l8-5v10z"/><ellipse cx="300" cy="116" rx="6" ry="3" fill="#c9b8ee"/><path d="M306 116l6-4v8z" fill="#c9b8ee"/><ellipse cx="186" cy="124" rx="6" ry="3"/><path d="M180 124l-6-3v6z"/></g><polygon points="330,126 335.9,141.9 352.8,142.6 339.5,153.1 344.1,169.4 330,160 315.9,169.4 320.5,153.1 307.2,142.6 324.1,141.9" fill="#bfe5e8"/><g fill="#3fb6b9"><circle cx="330" cy="138" r="2"/><circle cx="342" cy="146" r="1.8"/><circle cx="338" cy="160" r="1.8"/><circle cx="322" cy="160" r="1.8"/><circle cx="318" cy="146" r="1.8"/><circle cx="330" cy="150" r="2.2"/></g><g stroke="#6f95d6" stroke-width="7" stroke-linecap="round" fill="none"><path d="M468 160C452 140 484 124 468 104S484 70 474 48"/><path d="M492 160C480 146 504 130 492 114S504 96 498 84" stroke="#8fb0e6" stroke-width="6"/><path d="M472 118L452 104M474 80L490 66" stroke-width="5"/></g><g fill="none" stroke="#c9b8ee" stroke-width="1.5"><circle cx="150" cy="70" r="4"/><circle cx="158" cy="54" r="2.5"/><circle cx="400" cy="90" r="4"/><circle cx="408" cy="72" r="2.5"/></g></svg></div>
 
@@ -72,6 +80,13 @@ svg{display:block;width:100%;height:auto}
 <div class="f"><label>시작<input id="es" type="time"></label><label>끝<input id="ee" type="time"></label></div>
 <div class="sw" id="sw"></div>
 <div class="bar"><button id="sv">저장</button><button class="g" id="dl">삭제</button><button class="g" id="cl">닫기</button></div>
+</div></div>
+
+<div id="hs"><div class="pane">
+<h2>🕘 바뀐 기록</h2>
+<div class="hint" style="margin-top:-6px">누르면 그 일이 있기 <b>전</b> 모습으로 되돌려요</div>
+<div id="hl"></div>
+<div class="bar"><button class="g" id="hcl">닫기</button></div>
 </div></div>
 
 <script>
@@ -104,8 +119,96 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.a||!S.m||!S.j||!S.b){let o=null;try{o=JSON.parse(localStorage.getItem('winterplan-v4'))||JSON.parse(localStorage.getItem('winterplan-v3'))||JSON.parse(localStorage.getItem('winterplan-v2'))||JSON.parse(localStorage.getItem('winterplan-v1'))}catch(e){}
 const oa=o&&(o.a||o.days);
 S={name:(o&&o.name)||'',a:DEFS.a(),m:DEFS.m(),j:DEFS.j(),b:DEFS.b()}}
-['a','m','j','b'].forEach(k=>S[k].forEach(d=>d.forEach(x=>{if(x.e<=x.s)x.e+=1440})));
+const norm=o=>{['a','m','j','b'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=DEFS[k]();o[k].forEach(d=>d.forEach(x=>{if(x.e<=x.s)x.e+=1440}))});if(typeof o.name!=='string')o.name='';return o};
+norm(S);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ===== 같이 쓰는 저장 (gnagna 전용 Firebase) =====
+   아래 FB 안에 Firebase 콘솔의 firebaseConfig 값을 붙여 넣으면 모두가 같은 계획표를 써요.
+   비워 두면 예전처럼 이 브라우저에만 저장돼요. (이 값은 비밀이 아니에요. 비밀번호는 Firestore 규칙에만 있어요.) */
+const FB={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FV='10.12.2',UK='gnagna-unlocked';
+let cloud=null,lastS=null,nameT=0;
+const $s=(t,ok)=>{const e=document.getElementById('sync');if(e){e.textContent=t;e.style.color=ok===false?'#d0567a':''}};
+const toast=t=>$s(t,false);
+const findIdx=(arr,o)=>o?arr.findIndex(x=>x.s===o.s&&x.e===o.e&&x.t===o.t&&x.c===o.c):-1;
+
+async function initCloud(){
+  if(!FB.projectId){$s('');return}
+  $s('☁️ 연결하는 중…');
+  try{
+    const base='https://www.gstatic.com/firebasejs/'+FV+'/';
+    const [A,F,U]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-firestore.js'),import(base+'firebase-auth.js')]);
+    const app=A.initializeApp(FB),db=F.getFirestore(app),auth=U.getAuth(app),ref=F.doc(db,'plans','main');
+    cloud={F,U,db,auth,ref,hist:F.collection(db,'plans','main','hist')};
+    document.getElementById('hbar').style.display='';
+    F.onSnapshot(ref,snap=>{
+      if(!snap.exists()){$s('☁️ 아직 같이 쓰는 계획표가 없어요 · 처음 고치면 지금 화면 내용으로 만들어져요');return}
+      const s=snap.data().s;
+      if(s!==lastS){lastS=s;try{S=norm(JSON.parse(s));save();all();if(document.activeElement!==$('nm'))$('nm').value=S.name||''}catch(e){}}
+      $s('☁️ 모두와 같은 계획표를 보고 있어요');
+    },()=>toast('☁️ 연결이 끊겼어요 · 이 화면은 마지막으로 받은 내용이에요'));
+  }catch(e){cloud=null;toast('☁️ 연결하지 못했어요 · 지금은 이 브라우저에만 저장돼요')}
+}
+
+async function unlock(){
+  const {U,F,db,auth}=cloud;
+  await auth.authStateReady();
+  if(!auth.currentUser)await U.signInAnonymously(auth);
+  const uid=auth.currentUser.uid;
+  if(localStorage.getItem(UK)===uid)return true;
+  const pw=prompt('계획표를 고치려면 비밀번호를 넣어 주세요 🔒');
+  if(!pw)return false;
+  try{await F.setDoc(F.doc(db,'unlock',uid),{pw});localStorage.setItem(UK,uid);return true}
+  catch(e){alert(e.code==='permission-denied'?'비밀번호가 달라요 🙅':'인터넷 연결을 확인해 주세요');return false}
+}
+
+/* 모든 고치기는 여기로: fn(상태)가 바꾸고, d는 기록에 남는 설명 */
+async function commit(d,fn,keepHist=true){
+  if(!cloud){fn(S);save();all();return true}
+  const before=JSON.stringify(S);
+  let ok;try{ok=await unlock()}catch(e){ok=false;toast('☁️ 연결 문제로 저장하지 못했어요')}
+  if(!ok)return false;
+  fn(S);all();
+  const {F,db,ref,hist}=cloud;
+  try{
+    await F.runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      const old=snap.exists()?snap.data().s:null;
+      const st=norm(JSON.parse(old||before));
+      fn(st);
+      const s=JSON.stringify(st);
+      tx.set(ref,{s,at:F.serverTimestamp()});
+      if(keepHist&&old&&old!==s)tx.set(F.doc(hist),{s:old,d,at:F.serverTimestamp()});
+    });
+    return true;
+  }catch(e){
+    if(e.code==='permission-denied'){localStorage.removeItem(UK);toast('🔒 저장이 막혔어요 · 다시 고치면 비밀번호를 물어봐요')}
+    else toast('☁️ 저장하지 못했어요 · 인터넷 연결을 확인해 주세요');
+    try{S=norm(JSON.parse(lastS||before))}catch(_){}
+    all();return false;
+  }
+}
+
+async function openHist(){
+  if(!cloud)return;
+  const {F,hist}=cloud,hl=$('hl');
+  hl.innerHTML='<div class="empty">불러오는 중…</div>';$('hs').classList.add('o');
+  try{
+    const q=await F.getDocs(F.query(hist,F.orderBy('at','desc'),F.limit(30)));
+    const items=q.docs.map(x=>x.data());
+    if(!items.length){hl.innerHTML='<div class="empty">아직 바뀐 기록이 없어요</div>';return}
+    const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const when=ts=>{if(!ts||!ts.toDate)return'';const d=ts.toDate();return(d.getMonth()+1)+'/'+d.getDate()+' '+fmt(d.getHours()*60+d.getMinutes())};
+    hl.innerHTML=items.map((h,i)=>`<button class="row" data-h="${i}"><span class="t">${esc(h.d)}</span><small>${when(h.at)}</small></button>`).join('');
+    hl.onclick=async e=>{
+      const r=e.target.closest('[data-h]');if(!r)return;const h=items[+r.dataset.h];
+      if(!confirm('‘'+h.d+'’ 하기 전으로 되돌릴까요?'))return;
+      $('hs').classList.remove('o');
+      await commit('되돌리기 ('+h.d+' 전으로)',st=>{const o=norm(JSON.parse(h.s));Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,o)});
+    };
+  }catch(e){hl.innerHTML='<div class="empty">기록을 불러오지 못했어요</div>'}
+}
 const D0=new Date(2026,11,15),D1=new Date(2027,1,28),L0=new Date(2027,0,11),L1=new Date(2027,1,25,23,59),td=new Date();
 const dk=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
 const MS=[20261221,20261223,20261228,20261230];
@@ -139,7 +242,7 @@ function draw(){
 function tick(){
   const n=new Date(),m=n.getHours()*60+n.getMinutes(),h=$('hand'),today=(n.getDay()+6)%7===day;
   if(h){h.style.display=today?'':'none';h.setAttribute('transform',`rotate(${m/4} 160 160)`)}
-  document.querySelectorAll('.row').forEach(r=>r.classList.toggle('now',today&&inSlot(cur()[+r.dataset.i],m)));
+  document.querySelectorAll('#list .row').forEach(r=>{const x=cur()[+r.dataset.i];r.classList.toggle('now',!!(today&&x&&inSlot(x,m)))});
 }
 function lst(){
   $('list').innerHTML=cur().map((x,i)=>({x,i})).sort((a,b)=>a.x.s-b.x.s).map(({x,i})=>`<button class="row" data-i="${i}"><span class="dot" style="background:${P[x.c]||P[0]}"></span><span class="t">${x.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span><small>${fmt(x.s)}~${fmt(x.e)}</small></button>`).join('');
@@ -173,19 +276,26 @@ $('sw').onclick=e=>{const k=e.target.closest('i');if(!k)return;[...$('sw').child
 $('sv').onclick=()=>{
   const t=$('en').value.trim()||'활동',s=tm($('es').value);let e=tm($('ee').value);if(e<=s)e+=1440;
   const sel=$('sw').querySelector('.s'),c=sel?+sel.dataset.c:0,o={s,e,t,c};
-  if(ed>=0)cur()[ed]=o;else cur().push(o);
-  save();close_();all();
+  const m=mode,d=day,orig=ed>=0?{...cur()[ed]}:null;
+  close_();
+  commit(`${DN[d]} · ${orig?(orig.t===t?t+' 고침':orig.t+' → '+t):t+' 추가'}`,st=>{const a=st[m][d],k=findIdx(a,orig);if(k>=0)a[k]=o;else a.push(o)});
 };
-$('dl').onclick=()=>{if(ed>=0&&confirm('이 활동을 지울까요?')){cur().splice(ed,1);save();close_();all()}};
+$('dl').onclick=()=>{if(ed>=0&&confirm('이 활동을 지울까요?')){
+  const m=mode,d=day,orig={...cur()[ed]};close_();
+  commit(`${DN[d]} · ${orig.t} 삭제`,st=>{const a=st[m][d],k=findIdx(a,orig);if(k>=0)a.splice(k,1)});
+}};
 $('cl').onclick=close_;
 $('sh').onclick=e=>{if(e.target===$('sh'))close_()};
 $('add').onclick=()=>open_(-1);
-$('rst').onclick=()=>{if(confirm(DN[day]+'요일을 처음 계획표로 되돌릴까요?')){S[mode][day]=DEFS[mode]()[day];save();all()}};
+$('rst').onclick=()=>{if(confirm(DN[day]+'요일을 처음 계획표로 되돌릴까요?')){const m=mode,d=day;commit(`${DN[d]}요일 처음으로`,st=>{st[m][d]=DEFS[m]()[d]})}};
+$('hst').onclick=openHist;
+$('hcl').onclick=()=>$('hs').classList.remove('o');
+$('hs').onclick=e=>{if(e.target===$('hs'))$('hs').classList.remove('o')};
 $('dial').onclick=e=>{const g=e.target.closest('[data-i]');if(g)open_(+g.dataset.i)};
 $('list').onclick=e=>{const r=e.target.closest('.row');if(r)open_(+r.dataset.i)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.d;all()}};
 $('nm').value=S.name||'';
-$('nm').oninput=e=>{S.name=e.target.value;save()};
+$('nm').oninput=e=>{const v=e.target.value;if(!cloud){S.name=v;save();return}clearTimeout(nameT);nameT=setTimeout(()=>commit('이름 바꿈',st=>{st.name=v},false),900)};
 
 try{
   const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');
@@ -194,7 +304,7 @@ try{
   const u=c.toDataURL('image/png');$('ati').href=u;$('ico').href=u;
 }catch(e){}
 document.querySelector('.clock').after(document.querySelector('.sea'));
-all();setInterval(tick,30000);
+all();setInterval(tick,30000);initCloud();
 document.addEventListener('visibilitychange',tick);
 </script>
 </body>
